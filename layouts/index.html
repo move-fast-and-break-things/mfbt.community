@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Developer Community</title>
+    <link rel="stylesheet" href="{{ "style.css" | relURL }}">
+</head>
+<body>
+
+    <header class="header">
+        <nav class="navbar">
+            <a href="#" class="logo">&lt;MFBT&gt;</a>
+            <ul class="nav-links">
+                <li><a href="#">Community</a></li>
+                <li><a href="#projects">Projects</a></li>
+                <li><a href="#creators">Creators</a></li>
+            </ul>
+            <a href="#join-us" class="btn join-btn">JOIN US</a>
+        </nav>
+    </header>
+
+    <main class="hero">
+        <div class="hero-content">
+            <h1>MOVE FAST AND<br>BREAK THINGS</h1>
+            <p>We are a community of software engineers and product developers.</p>
+        </div>
+    </main>
+
+    <section id="projects" class="projects-section">
+        <h2 class="section-title">OUR PROJECTS</h2>
+        <div class="projects-grid">
+            {{ $opts := dict }}
+            {{ with os.Getenv "HUGO_GITHUB_TOKEN" }}
+                {{ $opts = dict "headers" (dict "Authorization" (printf "Bearer %s" .)) }}
+            {{ end }}
+
+            {{ $owner := .Site.Params.githubUser }}
+            {{ $url := printf "https://api.github.com/orgs/%s/repos?per_page=100&sort=updated" $owner }}
+
+            {{ $images := dict
+                "minerva" "minerva-pr.webp"
+                "cosmetic-helper-bot" "Cosmetic-helper-bot.jpg"
+                "the-list" "list.jpg"
+                "rn-emoji-translator-demo" "emogi-translator.jpg"
+                "dr-stone-character-classifier-demo" "Dr-Stone.jpg"
+                "MusicRecommender" "music-recommender.jpg"
+                "JDM-initial-d-classification" "Car_Classifier.png"
+                "japanese-reader" "Japanese_Reader.jpg"
+                "audio-compression" "Audio_Compression.jpg"
+                "food-recogniser" "food-recogniser.jpg"
+                "masterpiece-creator" "masterpiece-creator.jpg"
+                "rn-tic-tac-toe-demo" "Tic-Tac-Toe_app.jpg"
+                "Parrots" "project-parrots.jpg"
+                "spacemen" "space-project.jpg"
+                "spider-recognizer" "spider-project.jpg"
+            }}
+
+            {{ with try (resources.GetRemote $url $opts) }}
+                {{ with .Err }}
+                    <p style="color:red">Ошибка загрузки проектов: {{ . }}</p>
+                {{ else with .Value }}
+                    {{ $rawRepos := .Content }}
+                    {{ if and $rawRepos (or (hasPrefix $rawRepos "[") (hasPrefix $rawRepos "{")) }}
+                        {{ with try ($rawRepos | transform.Unmarshal) }}
+                            {{ with .Err }}
+                                <p style="color:red">Ошибка парсинга проектов: {{ . }}</p>
+                            {{ else with .Value }}
+                                {{ $repos := . }}
+                                {{ range $index, $repo := $repos }}
+                                    {{ $imgFile := index $images $repo.name | default "mfbt.png" }}
+                                    {{ $imgURL := printf "img/%s" $imgFile | relURL }}
+
+                                    {{ $contributorsUrl := printf "https://api.github.com/repos/%s/%s/contributors?per_page=100" $owner $repo.name }}
+                                    {{ $authorName := "" }}
+                                    {{ with try (resources.GetRemote $contributorsUrl $opts) }}
+                                        {{ with .Err }}
+                                            {{ warnf "Contributors fetch failed for %s: %s" $repo.name . }}
+                                        {{ else with .Value }}
+                                            {{ $rawContrib := .Content }}
+                                            {{ if and $rawContrib (or (hasPrefix $rawContrib "[") (hasPrefix $rawContrib "{")) }}
+                                                {{ with try ($rawContrib | transform.Unmarshal) }}
+                                                    {{ with .Err }}
+                                                        {{ warnf "Contributors unmarshal failed for %s: %s" $repo.name . }}
+                                                    {{ else with .Value }}
+                                                        {{ $contributors := . }}
+                                                        {{ if reflect.IsSlice $contributors }}
+                                                            {{ with index $contributors 0 }}
+                                                                {{ $authorName = .login }}
+                                                            {{ end }}
+                                                        {{ end }}
+                                                    {{ end }}
+                                                {{ end }}
+                                            {{ end }}
+                                        {{ end }}
+                                    {{ end }}
+
+                                    <div class="project-card{{ if ge $index 3 }} hidden{{ end }}"
+                                        data-title="{{ $repo.name | humanize | title }}"
+                                        data-img-src="{{ $imgURL }}"
+                                        data-details="{{ $repo.description | default "Описание отсутствует" }}"
+                                        data-repo-url="{{ $repo.html_url }}">
+                                        <div class="project-image-container">
+                                            <img src="{{ $imgURL }}" alt="{{ $repo.name }} Project Image">
+                                        </div>
+                                        <div class="project-info">
+                                            <h3>{{ $repo.name | humanize | title }}</h3>
+                                            <span class="project-creator">{{ $authorName | default $repo.owner.login }}</span>
+                                            <p>{{ $repo.description | default "Описание отсутствует" }}</p>
+                                        </div>
+                                    </div>
+                                {{ end }}
+                            {{ end }}
+                        {{ end }}
+                    {{ end }}
+                {{ end }}
+            {{ end }}
+        </div>
+
+        <div class="project-controls">
+            <button id="load-more-btn" class="btn">Load More</button>
+            <button id="hide-btn" class="btn hidden">Show Less</button>
+        </div>
+    </section>
+
+    <section id="mission" class="mission-section">
+        <div class="mission-content">
+            <h2 class="section-title">OUR MISSION</h2>
+            <p class="mission-text">
+                We are committed to making our community a <span class="highlight">welcoming space</span> for everyone. Whether you're a seasoned developer, a beginner, or just curious, you're welcome here! We are dedicated to <span class="highlight">fostering growth</span>, <span class="highlight">collaboration</span>, and <span class="highlight">continuous learning</span>. Our mission is to cultivate an environment where individuals support each other in developing exceptional programs and expanding their knowledge.
+            </p>
+        </div>
+    </section>
+
+    <section id="values" class="values-section">
+        <h2 class="section-title">OUR VALUES</h2>
+        <div class="values-scroller-wrapper">
+            <button class="scroll-btn left" id="scroll-left">&lt;</button>
+            <div class="values-scroller" id="values-scroller">
+                <ul class="values-list">
+                    </ul>
+            </div>
+            <button class="scroll-btn right" id="scroll-right">&gt;</button>
+        </div>
+    </section>
+
+    <section id="creators" class="creators-section">
+        <h2 class="section-title">MEET THE CREATORS</h2>
+
+        {{ $opts := dict }}
+        {{ with os.Getenv "HUGO_GITHUB_TOKEN" }}
+            {{ $opts = dict "headers" (dict "Authorization" (printf "Bearer %s" .)) }}
+        {{ end }}
+        {{ $owner := .Site.Params.githubUser }}
+        {{ $url := printf "https://api.github.com/orgs/%s/members?per_page=100" $owner }}
+
+        {{ $creators := slice }}
+        {{ with try (resources.GetRemote $url $opts) }}
+            {{ with .Err }}
+                {{ warnf "GitHub members fetch failed: %s" . }}
+            {{ else with .Value }}
+                {{ $members := .Content | transform.Unmarshal }}
+                {{ range $members }}
+                    {{ $userUrl := printf "https://api.github.com/users/%s" .login }}
+                    {{ with try (resources.GetRemote $userUrl $opts) }}
+                        {{ with .Value }}
+                            {{ $user := .Content | transform.Unmarshal }}
+                            {{ $creators = $creators | append (dict
+                                "image" $user.avatar_url
+                                "name" (or $user.name $user.login)
+                                "role" "Community Member"
+                                "bio" (or $user.bio "Open-source contributor")
+                            ) }}
+                        {{ end }}
+                    {{ end }}
+                {{ end }}
+            {{ end }}
+        {{ end }}
+
+        <script id="creators-data" type="application/json">{{ $creators | jsonify | safeJS }}</script>
+
+        <div class="creator-slider-wrapper">
+            <button class="creator-nav-btn prev" id="creator-prev">&#8249;</button>
+            <div class="creator-card">
+                <div class="creator-image-container"><img src="" alt="Creator" id="creator-img"></div>
+                <div class="creator-info">
+                    <h3 id="creator-name"></h3>
+                    <span id="creator-role"></span>
+                    <p id="creator-bio"></p>
+                </div>
+            </div>
+            <button class="creator-nav-btn next" id="creator-next">&#8250;</button>
+        </div>
+        <div class="slider-dots" id="slider-dots"></div>
+    </section>
+
+    <section id="join-us" class="join-us-section">
+        <div class="join-us-content">
+            <h2 class="section-title anim-item">Join Us</h2>
+            <div class="join-us-block anim-item"><h3>Hi! Welcome to Move Fast and Break Things</h3><p>A community where passionate engineers collaborate, experiment, and grow together – fast.</p></div>
+            <div class="join-us-block anim-item"><h3>Who are we?</h3><p>We are a group of motivated, self-organized, hardworking, and kind people of very different levels of experience who are passionate about software engineering and product building. Among our members are experienced engineers and leaders such as Ivan Perkhun (<a href="https://t.me/perhun" target="_blank">Lead DS at BUDU</a>), Irina Kogai (<a href="https://www.linkedin.com/in/ikogai/" target="_blank">Engineering Lead at YouTalk</a>), and Yurij Mikhalevich (<a href="https://www.linkedin.com/in/yurijmikhalevich/" target="_blank">Staff AI Engineering Lead at QA Wolf</a>).</p><div class="quote-box"><p>"The community helped gain teamwork experience, master Git, and explore web development. I've tried AI, web, and mobile development here and discovered my true passion."</p><span>– <a href="https://github.com/OstaptsovDanil" target="_blank">Danil Ostaptsov</a></span></div><div class="quote-box"><p>"The community motivates me to work on my project every day."</p><span>– <a href="https://github.com/Bee133" target="_blank">Ivan Pchelka</a></span></div></div>
+            <div class="join-us-block anim-item"><h3>What we do?</h3><p>We build fun, cool projects together, like <strong><a href="https://github.com/move-fast-and-break-things/aibyss" target="_blank">Aibyss</a></strong> – a game where you code an AI to compete in a survival game, – and <strong><a href="https://github.com/move-fast-and-break-things/minerva" target="_blank">Minerva</a></strong> – an AI-powered bot that helps us learn more. We also host talks and webinars, and learn new things, like recent advancements in Quantum Computing, all the time!</p></div>
+            <div class="join-us-block anim-item"><h3>What will you get if you join us?</h3><ul class="benefits-list"><li>Build AI-driven and educational projects like Minerva or Aibyss</li><li>Develop full-stack, DevOps, or ML practical skills through hands-on collaboration</li><li>Learn time-saving workflows (e.g., CI/CD, Agile practices) to boost productivity</li><li>Get meaningful feedback during weekly peer code reviews and bi-weekly community meetings</li><li>Lead projects and mentor others</li></ul></div>
+            <div class="join-us-block anim-item"><h3>Is there a fee?</h3><p>While the opportunities you receive may be expensive elsewhere, joining our community costs <strong>$0 USD</strong>. This lets us, unlike other communities and courses, value quality of the community members over quantity. We believe all of us can learn from each other regardless of experience or seniority.</p></div>
+            <div class="join-us-block anim-item"><h3>What is expected from you?</h3><p>To maintain our $0 USD membership, we ask you to contribute regularly. <strong>Every</strong> community member is expected to participate in the community projects (or lead new ones), attend and host community meetings and webinars, and participate in and organize community events. We take this very seriously. Members typically contribute <strong>2–4 hours weekly</strong>. The best part is that the actual learning, growth, and development happen when you actively do all of these things!</p></div>
+            <div class="join-us-block anim-item"><h3>How to join?</h3><ol class="join-steps-list"><li><strong>Find an issue:</strong> Browse <a href="https://github.com/move-fast-and-break-things" target="_blank">our GitHub projects</a> and look for “good first issue” labels.</li><li><strong>Claim it:</strong> Comment on the issue to let us know you’re working on it.</li><li><strong>Code:</strong> Submit a PR with your solution.</li><li><strong>Collaborate:</strong> Work with us to refine and merge your PR.</li><li><strong>Join:</strong> We’ll email you within 48 hours after merging by email associated with your Git commits!</li></ol></div>
+            <div class="join-us-block anim-item"><p class="final-call">Ready to contribute to the community and believe we will have fun working on cool projects together? Start by picking your first GitHub issue today!</p><p>If you have any questions, contact us on <a href="mailto:mfbt.community@gmail.com">mfbt.community@gmail.com</a>.</p></div>
+        </div>
+    </section>
+
+    <div id="project-modal" class="modal-overlay modal-hidden">
+        <div class="modal-content">
+            <button class="modal-close-btn">&times;</button>
+            <img id="modal-img" src="" alt="Project Image">
+            <h3 id="modal-title"></h3>
+            <p id="modal-details"></p>
+            <a href="#" id="modal-link" class="btn" target="_blank">See Repository &rarr;</a>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <a href="https://github.com/your-community-repo" target="_blank" class="footer-icon" aria-label="GitHub Community">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" width="28" height="28" role="/img">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.67.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+                </svg>
+            </a>
+            <a href="#" class="footer-logo">&lt;MFBT&gt;</a>
+        </div>
+    </footer>
+
+    <script src="{{ "script.js" | relURL }}"></script>
+</body>
+</html>
