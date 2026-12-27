@@ -7,7 +7,9 @@ body {
     overflow-x: hidden;
     scroll-behavior: smooth;
 }
-
+.mission-section span{
+    cursor: pointer;
+}
 /* Header and Navbar */
 .header {
     position: fixed;
@@ -82,16 +84,15 @@ body {
 
 /* Hero Section */
 .hero {
-    display: flex;
     align-items: center;
-    justify-content: space-around;
     padding: 150px 50px 50px 50px;
     min-height: 80vh;
+    text-align: center;
     background: linear-gradient(to right, #03013f, #07103a);
 }
 
 .hero-content {
-    max-width: 60%;
+    max-width: 100%;
 }
 
 .hero-content h1 {
@@ -313,6 +314,7 @@ body {
 .value-card {
     flex: 0 0 320px;
     background-color: #1c1c1f;
+    cursor: pointer;
     padding: 30px;
     border-radius: 12px;
     border: 1px solid #2a2a2a;

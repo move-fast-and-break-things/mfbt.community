@@ -1,3 +1,6 @@
 baseURL = 'https://LevchenkoIlona.github.io/hugo/'
-locale = 'ru-ru'
+languageCode = 'ru-ru'
 title = 'MFBT Community'
+
+[params]
+  githubUser = "move-fast-and-break-things"

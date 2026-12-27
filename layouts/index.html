@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Developer Community</title>
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="{{ "style.css" | relURL }}">
 </head>
 <body>
 
@@ -25,48 +25,98 @@
             <h1>MOVE FAST AND<br>BREAK THINGS</h1>
             <p>We are a community of software engineers and product developers.</p>
         </div>
-        <div class="hero-graphic">
-            <img src="/img/mfbt.png" alt="Abstract 3D tube graphic">
-        </div>
     </main>
 
     <section id="projects" class="projects-section">
         <h2 class="section-title">OUR PROJECTS</h2>
         <div class="projects-grid">
-            <div class="project-card" data-title="Minerva" data-img-src="/img/project-minerva.jpg" data-details="Minerva is a GPT-powered Discord bot built to help students learn software development. Developed by Yurij Mikhalevich." data-repo-url="https://github.com/move-fast-and-break-things/minerva"><div class="project-image-container"><img src="/img/minerva-pr.webp" alt="Minerva Project Image"></div><div class="project-info"><h3>Minerva</h3><span class="project-creator">Yurij Mikhalevich</span><p>A GPT-powered Discord bot built to help students learn software development.</p></div></div>
-            
-            <div class="project-card" data-title="Cosmetic helper bot" data-img-src="/img/Cosmetic-helper-bot.jpg" data-details="This is a bot that helps men in the most difficult moments. The bot recognizes the girl's cosmetics. Developed by Mikhail Voronovskiy." data-repo-url="https://github.com/move-fast-and-break-things/cosmetic-helper-bot"><div class="project-image-container"><img src="/img/Cosmetic-helper-bot.jpg" alt="Cosmetic Bot Image"></div><div class="project-info"><h3>Cosmetic helper bot</h3><span class="project-creator">Mikhail Voronovskiy</span><p>A bot that helps in difficult moments by recognizing a girl's cosmetics.</p></div></div>
-            
-            <div class="project-card" data-title="The List" data-img-src="/img/list.jpg" data-details="The application is an assistant to the headman to mark the presence of students in the class. A community project." data-repo-url="https://github.com/move-fast-and-break-things/the-list"><div class="project-image-container"><img src="/img/list.jpg" alt="The List App Image"></div><div class="project-info"><h3>The List</h3><span class="project-creator">Community Project</span><p>An application assistant for headmen to mark student attendance.</p></div></div>
+            {{ $opts := dict }}
+            {{ with os.Getenv "HUGO_GITHUB_TOKEN" }}
+                {{ $opts = dict "headers" (dict "Authorization" (printf "Bearer %s" .)) }}
+            {{ end }}
 
-            <div class="project-card hidden" data-title="Emoji Translator" data-img-src="/img/emogi-translator.jpg" data-details="The translator helps to find out the mood level of the interlocutor by the emoticons that he sends. A community project." data-repo-url="https://github.com/move-fast-and-break-things/rn-emoji-translator-demo"><div class="project-image-container"><img src="/img/emogi-translator.jpg" alt="Emoji Translator Image"></div><div class="project-info"><h3>Emoji Translator</h3><span class="project-creator">Community Project</span><p>Find out the mood level of an interlocutor by the emoticons they send.</p></div></div>
+            {{ $owner := .Site.Params.githubUser }}
+            {{ $url := printf "https://api.github.com/orgs/%s/repos?per_page=100&sort=updated" $owner }}
 
-            <div class="project-card hidden" data-title="Dr Stone Character Classifier" data-img-src="/img/Dr-Stone.jpg" data-details="The classifier of Dr. Stone's characters. Using the fastai library and Binder. Developed by Yurij Mikhalevich." data-repo-url="https://github.com/move-fast-and-break-things/dr-stone-character-classifier-demo"><div class="project-image-container"><img src="/img/Dr-Stone.jpg" alt="Anime Character Classifier Image"></div><div class="project-info"><h3>Dr Stone Character Classifier</h3><span class="project-creator">Yurij Mikhalevich</span><p>A classifier for characters from Dr. Stone, using the fastai library.</p></div></div>
+            {{ $images := dict
+                "minerva" "minerva-pr.webp"
+                "cosmetic-helper-bot" "Cosmetic-helper-bot.jpg"
+                "the-list" "list.jpg"
+                "rn-emoji-translator-demo" "emogi-translator.jpg"
+                "dr-stone-character-classifier-demo" "Dr-Stone.jpg"
+                "MusicRecommender" "music-recommender.jpg"
+                "JDM-initial-d-classification" "Car_Classifier.png"
+                "japanese-reader" "Japanese_Reader.jpg"
+                "audio-compression" "Audio_Compression.jpg"
+                "food-recogniser" "food-recogniser.jpg"
+                "masterpiece-creator" "masterpiece-creator.jpg"
+                "rn-tic-tac-toe-demo" "Tic-Tac-Toe_app.jpg"
+                "Parrots" "project-parrots.jpg"
+                "spacemen" "space-project.jpg"
+                "spider-recognizer" "spider-project.jpg"
+            }}
 
-            <div class="project-card hidden" data-title="Music Recommender" data-img-src="/img/music-recommender.jpg" data-details="A music recommendation model. Developed by Katya Smetanina." data-repo-url="https://github.com/move-fast-and-break-things/MusicRecommender"><div class="project-image-container"><img src="/img/music-recommender.jpg" alt="Music Recommender Image"></div><div class="project-info"><h3>Music Recommender</h3><span class="project-creator">Katya Smetanina</span><p>A machine learning model for recommending music.</p></div></div>
+            {{ with try (resources.GetRemote $url $opts) }}
+                {{ with .Err }}
+                    <p style="color:red">Ошибка загрузки проектов: {{ . }}</p>
+                {{ else with .Value }}
+                    {{ $rawRepos := .Content }}
+                    {{ if and $rawRepos (or (hasPrefix $rawRepos "[") (hasPrefix $rawRepos "{")) }}
+                        {{ with try ($rawRepos | transform.Unmarshal) }}
+                            {{ with .Err }}
+                                <p style="color:red">Ошибка парсинга проектов: {{ . }}</p>
+                            {{ else with .Value }}
+                                {{ $repos := . }}
+                                {{ range $index, $repo := $repos }}
+                                    {{ $imgFile := index $images $repo.name | default "mfbt.png" }}
+                                    {{ $imgURL := printf "img/%s" $imgFile | relURL }}
 
-            <div class="project-card hidden" data-title="Car Classifier" data-img-src="/img/Car_Classifier.png" data-details="The model is able to classify cars from the anime Initial D. By sending a photo of the telegram, the bot determines the brand of the car. Developed by Astemir Unarokov." data-repo-url="https://github.com/move-fast-and-break-things/JDM-initial-d-classification"><div class="project-image-container"><img src="/img/Car_Classifier.png" alt="Car Classifier Image"></div><div class="project-info"><h3>Car Classifier</h3><span class="project-creator">Astemir Unarokov</span><p>Classifies cars from the anime Initial D via a Telegram bot.</p></div></div>
+                                    {{ $contributorsUrl := printf "https://api.github.com/repos/%s/%s/contributors?per_page=100" $owner $repo.name }}
+                                    {{ $authorName := "" }}
+                                    {{ with try (resources.GetRemote $contributorsUrl $opts) }}
+                                        {{ with .Err }}
+                                            {{ warnf "Contributors fetch failed for %s: %s" $repo.name . }}
+                                        {{ else with .Value }}
+                                            {{ $rawContrib := .Content }}
+                                            {{ if and $rawContrib (or (hasPrefix $rawContrib "[") (hasPrefix $rawContrib "{")) }}
+                                                {{ with try ($rawContrib | transform.Unmarshal) }}
+                                                    {{ with .Err }}
+                                                        {{ warnf "Contributors unmarshal failed for %s: %s" $repo.name . }}
+                                                    {{ else with .Value }}
+                                                        {{ $contributors := . }}
+                                                        {{ if reflect.IsSlice $contributors }}
+                                                            {{ with index $contributors 0 }}
+                                                                {{ $authorName = .login }}
+                                                            {{ end }}
+                                                        {{ end }}
+                                                    {{ end }}
+                                                {{ end }}
+                                            {{ end }}
+                                        {{ end }}
+                                    {{ end }}
 
-            <div class="project-card hidden" data-title="Japanese Reader" data-img-src="/img/Japanese_Reader.jpg" data-details="Lightning App that recognizes handwritten Katakana. Katakana is a Japanese syllabic alphabet. Developed by Danil Ostaptsov." data-repo-url="https://github.com/move-fast-and-break-things/japanese-reader"><div class="project-image-container"><img src="/img/Japanese_Reader.jpg" alt="Japanese Reader Image"></div><div class="project-info"><h3>Japanese Reader</h3><span class="project-creator">Danil Ostaptsov</span><p>A Lightning App that recognizes handwritten Katakana characters.</p></div></div>
-
-            <div class="project-card hidden" data-title="Audio Compression" data-img-src="/img/Audio_Compression.jpg" data-details="An algorithm for audio compression. Developed by Artem Belyi." data-repo-url="https://github.com/move-fast-and-break-things/audio-compression"><div class="project-image-container"><img src="/img/Audio_Compression.jpg" alt="Audio Compression Image"></div><div class="project-info"><h3>Audio Compression</h3><span class="project-creator">Artem Belyi</span><p>An experimental algorithm designed for audio compression.</p></div></div>
-
-            <div class="project-card hidden" data-title="Food Recogniser" data-img-src="/img/food-recogniser.jpg" data-details="The model determines whether the food is in the picture. Developed by Fedor Simonov." data-repo-url="https://github.com/move-fast-and-break-things/food-recogniser"><div class="project-image-container"><img src="/img/food-recogniser.jpg" alt="Food Recogniser Image"></div><div class="project-info"><h3>Food Recogniser</h3><span class="project-creator">Fedor Simonov</span><p>A model that determines whether food is present in a picture.</p></div></div>
-
-            <div class="project-card hidden" data-title="The Masterpiece creator" data-img-src="/img/masterpiece-creator.jpg" data-details="Masterpiece creator uses the discoart library to create Disco Diffusion artworks. Developed by Irina Kogay." data-repo-url="https://github.com/move-fast-and-break-things/masterpiece-creator"><div class="project-image-container"><img src="/img/masterpiece-creator.jpg" alt="Art Generation Image"></div><div class="project-info"><h3>The Masterpiece creator</h3><span class="project-creator">Irina Kogay</span><p>Uses the discoart library to create Disco Diffusion artworks.</p></div></div>
-
-            <div class="project-card hidden" data-title="Tic-Tac-Toe app" data-img-src="/img/Tic-Tac-Toe_app.jpg" data-details="The application is tic-tac-toe on react native. A community project." data-repo-url="https://github.com/move-fast-and-break-things/rn-tic-tac-toe-demo"><div class="project-image-container"><img src="/img/Tic-Tac-Toe_app.jpg" alt="Tic-Tac-Toe Image"></div><div class="project-info"><h3>Tic-Tac-Toe app</h3><span class="project-creator">Community Project</span><p>A simple Tic-Tac-Toe application built with React Native.</p></div></div>
-
-            <div class="project-card hidden" data-title="Parrots" data-img-src="/img/project-parrots.jpg" data-details="The ML model distinguishes by the photo of wavy, royal and haro parrots. Developed by Emma Maltseva." data-repo-url="https://github.com/move-fast-and-break-things/Parrots"><div class="project-image-container"><img src="/img/project-parrots.jpg" alt="Parrots Image"></div><div class="project-info"><h3>Parrots</h3><span class="project-creator">Emma Maltseva</span><p>An ML model that distinguishes between wavy, royal, and haro parrots.</p></div></div>
-
-            <div class="project-card hidden" data-title="Spacemen" data-img-src="/img/space-project.jpg" data-details="The ML-model is able to classify astronauts, space marines and stormtroopers. Developed by Danil Ostaptsov." data-repo-url="https://github.com/move-fast-and-break-things/spacemen"><div class="project-image-container"><img src="/img/space-project.jpg" alt="Spacemen Image"></div><div class="project-info"><h3>Spacemen</h3><span class="project-creator">Danil Ostaptsov</span><p>An ML-model that classifies astronauts, space marines, and stormtroopers.</p></div></div>
-
-            <div class="project-card hidden" data-title="Spider Recognizer" data-img-src="/img/spider-project.jpg" data-details="ML model classifying spiders. Developed by Irina Kogay." data-repo-url="https://github.com/move-fast-and-break-things/spider-recognizer"><div class="project-image-container"><img src="/img/spider-project.jpg" alt="Spider Recognizer Image"></div><div class="project-info"><h3>Spider Recognizer</h3><span class="project-creator">Irina Kogay</span><p>A machine learning model for classifying different types of spiders.</p></div></div>
-
-            <div class="project-card hidden" data-title="MFBT Website" data-img-src="/img/mfbt.png" data-details="The Move Fast and Break Things community website. Contains information about projects and their creators. Developed by Emma Maltseva." data-repo-url="https://github.com/move-fast-and-break-things"><div class="project-image-container"><img src="/img/mfbt.png" alt="Community Website Image"></div><div class="project-info"><h3>MFBT</h3><span class="project-creator">Tusahr Sharma</span><p>The community website, containing info about projects and creators.</p></div></div>
-
+                                    <div class="project-card{{ if ge $index 3 }} hidden{{ end }}"
+                                        data-title="{{ $repo.name | humanize | title }}"
+                                        data-img-src="{{ $imgURL }}"
+                                        data-details="{{ $repo.description | default "Описание отсутствует" }}"
+                                        data-repo-url="{{ $repo.html_url }}">
+                                        <div class="project-image-container">
+                                            <img src="{{ $imgURL }}" alt="{{ $repo.name }} Project Image">
+                                        </div>
+                                        <div class="project-info">
+                                            <h3>{{ $repo.name | humanize | title }}</h3>
+                                            <span class="project-creator">{{ $authorName | default $repo.owner.login }}</span>
+                                            <p>{{ $repo.description | default "Описание отсутствует" }}</p>
+                                        </div>
+                                    </div>
+                                {{ end }}
+                            {{ end }}
+                        {{ end }}
+                    {{ end }}
+                {{ end }}
+            {{ end }}
         </div>
-        
+
         <div class="project-controls">
             <button id="load-more-btn" class="btn">Load More</button>
             <button id="hide-btn" class="btn hidden">Show Less</button>
@@ -93,9 +143,42 @@
             <button class="scroll-btn right" id="scroll-right">&gt;</button>
         </div>
     </section>
-    
+
     <section id="creators" class="creators-section">
         <h2 class="section-title">MEET THE CREATORS</h2>
+
+        {{ $opts := dict }}
+        {{ with os.Getenv "HUGO_GITHUB_TOKEN" }}
+            {{ $opts = dict "headers" (dict "Authorization" (printf "Bearer %s" .)) }}
+        {{ end }}
+        {{ $owner := .Site.Params.githubUser }}
+        {{ $url := printf "https://api.github.com/orgs/%s/members?per_page=100" $owner }}
+
+        {{ $creators := slice }}
+        {{ with try (resources.GetRemote $url $opts) }}
+            {{ with .Err }}
+                {{ warnf "GitHub members fetch failed: %s" . }}
+            {{ else with .Value }}
+                {{ $members := .Content | transform.Unmarshal }}
+                {{ range $members }}
+                    {{ $userUrl := printf "https://api.github.com/users/%s" .login }}
+                    {{ with try (resources.GetRemote $userUrl $opts) }}
+                        {{ with .Value }}
+                            {{ $user := .Content | transform.Unmarshal }}
+                            {{ $creators = $creators | append (dict
+                                "image" $user.avatar_url
+                                "name" (or $user.name $user.login)
+                                "role" "Community Member"
+                                "bio" (or $user.bio "Open-source contributor")
+                            ) }}
+                        {{ end }}
+                    {{ end }}
+                {{ end }}
+            {{ end }}
+        {{ end }}
+
+        <script id="creators-data" type="application/json">{{ $creators | jsonify | safeJS }}</script>
+
         <div class="creator-slider-wrapper">
             <button class="creator-nav-btn prev" id="creator-prev">&#8249;</button>
             <div class="creator-card">
@@ -146,6 +229,6 @@
         </div>
     </footer>
 
-    <script src="/script.js"></script>
+    <script src="{{ "script.js" | relURL }}"></script>
 </body>
 </html>

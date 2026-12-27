@@ -86,36 +86,6 @@ if (missionContent) {
 }
 
 
-// --- GITHUB COMMUNITY MEMBERS ---
-const members_url = "https://api.github.com/orgs/move-fast-and-break-things/members?per_page=100";
-
-async function getAuthors(apiURL) {
-    const response = await fetch(apiURL);
-    if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const members = await response.json();
-    return Promise.all(members.map(async (member) => {
-        const userResponse = await fetch(member.url);
-        const userData = await userResponse.json();
-
-        return {
-            image: userData.avatar_url,
-            name: userData.name || userData.login,
-            role: "Community Member",
-            bio: userData.bio || "Open-source contributor"
-        };
-
-    }));
-
-}
-function preloadImages(creators) {
-    creators.forEach(person => {
-        const img = new Image();
-        img.src = person.image;
-    });
-}
 
 // --- UNIVERSAL DOMCONTENTLOADED WRAPPER ---
 document.addEventListener('DOMContentLoaded', async () => {
@@ -195,17 +165,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 
 
-    // --- MEET THE CREATORS SLIDER (NOW FROM GITHUB) ---
-    const creatorsData = await getAuthors(members_url);
-    preloadImages(creatorsData);
+    // --- MEET THE CREATORS SLIDER (DATA FROM HUGO JSON) ---
+    const creatorsDataEl = document.getElementById('creators-data');
+    let creatorsData = [];
+
+    if (creatorsDataEl) {
+        try {
+            creatorsData = JSON.parse(creatorsDataEl.textContent);
+        } catch (e) {
+            console.error('Failed to parse creators data', e);
+        }
+    }
 
     const creatorImg = document.getElementById('creator-img');
     const creatorInfo = document.querySelector('.creator-info');
 
-    if (creatorImg && creatorInfo) {
-
+    if (creatorImg && creatorInfo && creatorsData.length > 0) {
         let currentCreatorIndex = 0;
-
         const creatorName = document.getElementById('creator-name');
         const creatorRole = document.getElementById('creator-role');
         const creatorBio = document.getElementById('creator-bio');
@@ -213,33 +189,42 @@ document.addEventListener('DOMContentLoaded', async () => {
         const nextBtn = document.getElementById('creator-next');
         const dotsContainer = document.getElementById('slider-dots');
 
+        let isUpdating = false;
 
         function updateCreatorCard(index) {
+            if (isUpdating) return;
+            isUpdating = true;
+
             creatorImg.classList.add('fade-out');
             creatorInfo.classList.add('fade-out');
+
             setTimeout(() => {
                 const creator = creatorsData[index];
+
+                // Сброс src, чтобы браузер гарантированно перерисовал картинку
+                creatorImg.src = '';
                 creatorImg.src = creator.image;
+
                 creatorName.textContent = creator.name;
                 creatorRole.textContent = creator.role;
                 creatorBio.textContent = creator.bio;
+
                 creatorImg.classList.remove('fade-out');
                 creatorInfo.classList.remove('fade-out');
                 creatorImg.classList.add('slide-in-left');
                 creatorInfo.classList.add('slide-in-right');
+
                 document.querySelectorAll('.slider-dot').forEach((dot, dotIndex) => {
                     dot.classList.toggle('active', dotIndex === index);
                 });
+
+                setTimeout(() => {
+                    creatorImg.classList.remove('slide-in-left');
+                    creatorInfo.classList.remove('slide-in-right');
+                    isUpdating = false;
+                }, 500);
             }, 300);
-
-            setTimeout(() => {
-                creatorImg.classList.remove('slide-in-left');
-                creatorInfo.classList.remove('slide-in-right');
-
-            }, 800);
-
         }
-
 
         creatorsData.forEach((_, index) => {
             const dot = document.createElement('div');
@@ -250,43 +235,34 @@ document.addEventListener('DOMContentLoaded', async () => {
                     updateCreatorCard(currentCreatorIndex);
                 }
             });
-
             dotsContainer.appendChild(dot);
         });
-
 
         prevBtn.addEventListener('click', () => {
             currentCreatorIndex = (currentCreatorIndex - 1 + creatorsData.length) % creatorsData.length;
             updateCreatorCard(currentCreatorIndex);
-
         });
-
 
         nextBtn.addEventListener('click', () => {
-
             currentCreatorIndex = (currentCreatorIndex + 1) % creatorsData.length;
             updateCreatorCard(currentCreatorIndex);
-
         });
 
-
         updateCreatorCard(0);
+    }
 
-        const creatorsSection = document.querySelector('.creators-section');
+    // --- CREATORS SECTION VISIBILITY ---
+    const creatorsSection = document.querySelector('.creators-section');
+    if (creatorsSection) {
         const creatorsObserver = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
-
                 if (entry.isIntersecting) {
                     entry.target.classList.add('is-visible');
                     creatorsObserver.unobserve(entry.target);
                 }
             });
-
         }, { threshold: 0.15 });
-
-        if (creatorsSection) {
-            creatorsObserver.observe(creatorsSection);
-        }
+        creatorsObserver.observe(creatorsSection);
     }
 
     // --- JOIN US SECTION STAGGERED ANIMATION ---
